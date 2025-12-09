@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Islahatçı Padişah - Yenilik Eşleştirme</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body{font-family:system-ui;background:#f4f1ea;margin:0;padding:20px}
+    h1{text-align:center;margin-bottom:5px}
+    p.desc{text-align:center;font-size:.95rem;margin-top:0}
+    .wrap{max-width:800px;margin:20px auto;background:#fff;border-radius:12px;
+          box-shadow:0 2px 6px rgba(0,0,0,.1);padding:16px}
+    .cols{display:flex;gap:10px;flex-wrap:wrap}
+    .col{flex:1;min-width:230px}
+    .col h2{text-align:center;font-size:1rem;margin-bottom:8px}
+    .btn{width:100%;padding:8px 10px;margin-bottom:6px;border-radius:8px;
+         border:1px solid #c8b9a1;background:#f9f3e8;cursor:pointer;text-align:left;font-size:.9rem}
+    .btn.selected{outline:2px solid #555}
+    .btn.matched{background:#c7e8c4;border-color:#74a06f;color:#234}
+    #status{margin-top:10px;font-size:.95rem}
+  </style>
+</head>
+<body>
+<h1>Islahatçı Padişahı Bul!</h1>
+<p class="desc">Soldan bir padişah, sağdan ona uygun yeniliği seç. Doğru eşleştirmeleri yap, puan ve altın kazan!</p>
+
+<div class="wrap">
+  <div class="cols">
+    <div class="col">
+      <h2>Padişahlar</h2>
+      <div id="leftCol"></div>
+    </div>
+    <div class="col">
+      <h2>Yenilik / İpucu</h2>
+      <div id="rightCol"></div>
+    </div>
+  </div>
+  <div id="status"></div>
+</div>
+
+<script>
+const pairs = [
+  {
+    left: "III. Ahmet",
+    right: "Lale Devri, ilk geçici elçilik ve matbaa",
+  },
+  {
+    left: "I. Mahmut",
+    right: "Hendesehane ve ilk askerî ıslahatlar",
+  },
+  {
+    left: "III. Mustafa",
+    right: "Sürat Topçuları ve Deniz Mühendishanesi",
+  },
+  {
+    left: "I. Abdülhamit",
+    right: "Cülus bahşişinin kaldırılması, yeniçeri sayımı",
+  },
+  {
+    left: "III. Selim",
+    right: "Nizam-ı Cedid Ordusu ve İrad-ı Cedid hazinesi",
+  }
+];
+
+// Sağ taraftaki metinleri karıştıralım
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]]=[arr[j],arr[i]];
+  }
+}
+const rightItems = pairs.map(p=>p.right);
+shuffle(rightItems);
+
+let leftSelected = null;
+let rightSelected = null;
+let matchedCount = 0;
+let score = 0;
+const total = pairs.length;
+
+const leftCol = document.getElementById('leftCol');
+const rightCol = document.getElementById('rightCol');
+const statusDiv = document.getElementById('status');
+
+function render(){
+  // sol
+  pairs.forEach((p,idx)=>{
+    const btn=document.createElement('button');
+    btn.textContent=p.left;
+    btn.className='btn';
+    btn.dataset.index = idx;
+    btn.dataset.side = 'left';
+    btn.onclick = ()=>selectLeft(idx, btn);
+    leftCol.appendChild(btn);
+  });
+
+  // sağ
+  rightItems.forEach((txt,idx)=>{
+    const btn=document.createElement('button');
+    btn.textContent=txt;
+    btn.className='btn';
+    btn.dataset.index = idx;
+    btn.dataset.side = 'right';
+    btn.onclick = ()=>selectRight(idx, btn);
+    rightCol.appendChild(btn);
+  });
+}
+
+function clearSelections(){
+  document.querySelectorAll('.btn.selected').forEach(b=>b.classList.remove('selected'));
+  leftSelected = null;
+  rightSelected = null;
+}
+
+function selectLeft(idx,btn){
+  if(btn.classList.contains('matched')) return;
+  document.querySelectorAll('#leftCol .btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  leftSelected = idx;
+  checkPair();
+}
+
+function selectRight(idx,btn){
+  if(btn.classList.contains('matched')) return;
+  document.querySelectorAll('#rightCol .btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  rightSelected = idx;
+  checkPair();
+}
+
+function checkPair(){
+  if(leftSelected===null || rightSelected===null) return;
+
+  // eşleşme doğru mu? pairs[leftSelected].right ile rightItems[rightSelected] karşılaştır
+  const expected = pairs[leftSelected].right;
+  const chosen = rightItems[rightSelected];
+
+  const leftBtn = document.querySelector(`#leftCol .btn[data-index="${leftSelected}"]`);
+  const rightBtn = document.querySelector(`#rightCol .btn[data-index="${rightSelected}"]`);
+
+  if(expected === chosen){
+    // doğru eşleştirme
+    leftBtn.classList.remove('selected');
+    rightBtn.classList.remove('selected');
+    leftBtn.classList.add('matched');
+    rightBtn.classList.add('matched');
+    leftBtn.disabled = true;
+    rightBtn.disabled = true;
+    matchedCount++;
+    score++;
+    statusDiv.textContent = "Doğru eşleştirme! 👏";
+    if(matchedCount === total){
+      finish();
+    }
+  }else{
+    statusDiv.textContent = "Bu iki bilgi uyuşmuyor, tekrar dene.";
+  }
+
+  leftSelected = null;
+  rightSelected = null;
+  document.querySelectorAll('.btn.selected').forEach(b=>b.classList.remove('selected'));
+}
+
+function finish(){
+  const pct = Math.round((score/total)*100);
+  let altin = "";
+  if(pct >= 90) altin = "10 altın kazandın!";
+  else if(pct >= 70) altin = "6 altın kazandın!";
+  else if(pct >= 50) altin = "4 altın kazandın!";
+  else altin = "Bu kez altın yok, tekrar dene!";
+
+  statusDiv.innerHTML = `
+    Oyun bitti!<br>
+    Doğru eşleştirme sayın: <strong>${score}/${total}</strong><br>
+    Puanın: <strong>${pct}</strong><br>
+    <strong>${altin}</strong>
+  `;
+}
+
+render();
+</script>
+</body>
+</html>
